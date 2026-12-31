@@ -22,7 +22,7 @@ final class Appearance {
         Hue(String title,int rgb,int fill){this.title=title;this.rgb=rgb;this.fill=fill;}
     }
     static final Hue[] hues=Hue.values();
-    static final String[] icons={"glass","paint","opacity","moon","blur","motion","font","languages","layers","radar","atlas","layout","cube","motion"};
+    static final String[] icons={"glass","paint","opacity","moon","blur","motion","font","languages","layers","radar","atlas","layout","cube","motion","speedometer"};
     static final int TAB=6;
     static final List<PanelScreen.Item> items=List.of(
         new PanelScreen.Item("glass",TAB,"@option.glass","@option.glass.hint"),
@@ -38,13 +38,15 @@ final class Appearance {
         new PanelScreen.Item("atlas_style",TAB,"@option.atlas_style","@option.atlas_style.hint"),
         new PanelScreen.Item("custom_home",TAB,"@option.custom_home","@option.custom_home.hint"),
         new PanelScreen.Item("bedrock",TAB,"@option.bedrock","@option.bedrock.hint"),
-        new PanelScreen.Item("smooth_scroll",TAB,"@option.smooth_scroll","@option.smooth_scroll.hint")
+        new PanelScreen.Item("smooth_scroll",TAB,"@option.smooth_scroll","@option.smooth_scroll.hint"),
+        new PanelScreen.Item("startup_report",TAB,"@option.startup_report","@option.startup_report.hint")
     );
     static final Map<String,Object> visualDefaults=Map.ofEntries(
         Map.entry("glass",false),Map.entry("accent",Hue.BLUE),Map.entry("transparency",0),Map.entry("dimming",0),
         Map.entry("blur",true),Map.entry("motion",true),Map.entry("modern_text",true),Map.entry("game_text",true),
         Map.entry("font_shadow",true),Map.entry("mini_style",true),Map.entry("atlas_style",true),
-        Map.entry("custom_home",false),Map.entry("bedrock",false),Map.entry("smooth_scroll",true)
+        Map.entry("custom_home",false),Map.entry("bedrock",false),Map.entry("smooth_scroll",true),
+        Map.entry("startup_report",false)
     );
     static String keywords(String key){
         return switch(key){
@@ -61,6 +63,7 @@ final class Appearance {
             case "atlas_style" -> "xaero world map 世界地图 大地图 样式";
             case "custom_home","home_edit" -> "首页 主界面 主页面 主菜单 拖动 壁纸 背景图片 视频背景 动态壁纸 home title wallpaper video mp4 webm";
             case "title_music" -> "主菜单 主页 音乐 背景音乐 歌曲 添加 ogg mp3 m4a mp4 flac wav bgm menu music soundtrack";
+            case "startup_report" -> "启动时间 启动用时 开机 加速 360 安全卫士 startup launch boot time";
             case "bedrock" -> "基岩版 预设 bedrock preset";
             default -> "";
         };

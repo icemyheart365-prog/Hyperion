@@ -36,7 +36,7 @@ public final class PanelScreen extends PanelPage {
             new Section("group.items","mining_guard","mining_limit","drop_confirm","single_place","held_count","free_slots")),
         APPEARANCE,List.of(new Section("group.panel","glass","accent","transparency","dimming","blur","motion"),
             new Section("group.text","modern_text","game_text","font_shadow","font_edit","tip_edit"),new Section("group.map","mini_style","atlas_style"),
-            new Section("group.layout","custom_home","home_edit","bedrock","smooth_scroll","title_music")),
+            new Section("group.layout","custom_home","home_edit","bedrock","smooth_scroll","title_music","startup_report")),
         KEYS,List.of(new Section("group.all"),new Section("group.conflict"),new Section("group.unbound")));
     private final int[] activeSection=new int[tabs.length];
     /** Mods without an entry of their own are listed apart, unless there is nothing to keep them apart from. */

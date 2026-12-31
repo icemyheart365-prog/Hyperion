@@ -52,6 +52,7 @@ public final class HyperionClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc->MenuBackdrop.invalidate());
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             MenuBackdrop.tick(mc);
+            StartupReport.tick(mc,preferences);
             if(mc.options!=null&&mc.isGameLoadFinished()){
                 Chords.load(mc.options);
                 Chords.releaseMissing();
