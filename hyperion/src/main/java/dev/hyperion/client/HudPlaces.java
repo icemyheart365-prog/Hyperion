@@ -20,7 +20,7 @@ public final class HudPlaces {
     }
     /** Full-screen effects, the crosshair, our own widgets, and the chat, whose links are clicked where the game draws them. */
     private static final Set<Identifier> EXCLUDED=Set.of(VanillaHudElements.MISC_OVERLAYS,VanillaHudElements.CROSSHAIR,
-        VanillaHudElements.SLEEP,VanillaHudElements.CHAT,ShotPrivacy.OWN,DetailArmor.LAYER);
+        VanillaHudElements.SLEEP,VanillaHudElements.CHAT,ShotPrivacy.OWN,DetailArmor.LAYER,JadePlace.LAYER);
     static final String BOSS_BAR=VanillaHudElements.BOSS_BAR.toString(),EFFECTS=VanillaHudElements.MOB_EFFECTS.toString();
     /** In GUI pixels, where the element would be without us. */
     record Area(float x,float y,float w,float h){

@@ -13,7 +13,8 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         if(vox)return loader.isModLoaded("voxlumen")?List.of("VoxScreenMixin","VoxPreviewMixin",
             "VoxLibraryMixin","VoxTransferMixin"):List.of();
         if(malilib)return loader.isModLoaded("malilib")?List.of("EffectOffsetMixin"):List.of();
-        if(jade)return loader.isModLoaded("jade")?List.of("JadeTagAccess","JadeStyleMixin","JadeBoxMixin","JadeRectAccess"):List.of();
+        if(jade)return loader.isModLoaded("jade")?List.of("JadeTagAccess","JadeStyleMixin","JadeBoxMixin","JadeRectAccess",
+            "JadeRenderMixin","JadeExampleMixin"):List.of();
         if(loader.isModLoaded("xaerominimap"))mixins.addAll(List.of("MapPositionMixin","MapLabelsMixin",
             "MapPrivacyMixin","WaypointPrivacyMixin","MapEffectsMixin","MiniTextureMixin","MiniFrameMixin","MiniTextMixin"));
         if(loader.isModLoaded("xaeroworldmap"))mixins.addAll(List.of("AtlasScreenMixin","AtlasButtonMixin","AtlasLabelMixin"));

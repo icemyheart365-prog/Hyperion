@@ -204,7 +204,11 @@ final class LayoutScreen extends ClientScreen {
             if(box==null)return;
             // The frame of the map has been drawn already. Everything else stays within reach above it.
             if(key.equals(XaeroMap.KEY))list.add(0,box);
-            else{DetailArmor.draw(c,box);list.add(box);}
+            else{
+                if(key.equals(JadePlace.KEY))JadePlace.draw(c,box,(JadePlace.Place)placement,k);
+                else DetailArmor.draw(c,box);
+                list.add(box);
+            }
         });
         return list;
     }
@@ -308,6 +312,7 @@ final class LayoutScreen extends ClientScreen {
     private String title(String key){
         if(draft.menu)return HomeMenu.label(key);
         if(key.equals(XaeroMap.KEY))return UiLang.tr("option.xaerominimap");
+        if(key.equals(JadePlace.KEY))return UiLang.tr("option.jade");
         if(key.equals(HudPlaces.HOTBAR_KEY)||DetailArmor.KEYS.contains(key))return UiLang.tr("layout."+key);
         if(HudPlaces.external(key))return HudPlaces.title(key);
         for(var t:HudSettings.items)if(t.key().equals(key))return t.name();
@@ -332,6 +337,11 @@ final class LayoutScreen extends ClientScreen {
         int old=draft.percent(b.key()),next=next(b.key(),old,amount);
         if(next==old)return;
         remember();
+        // Its place holds for any size.
+        if(draft.foreign.get(b.key()) instanceof JadePlace.Place place){
+            draft.foreign.put(b.key(),place.sized(next));
+            return;
+        }
         float bw=b.w()*next/old,bh=b.h()*next/old;
         var resized=new Box(b.key(),0,0,bw,bh,0);
         float left=b.centerX()-bw/2,top=b.centerY()-bh/2;
@@ -535,6 +545,7 @@ final class LayoutScreen extends ClientScreen {
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public void removed(){
         if(importing!=null){importing.interrupt();importing=null;}
+        if(!draft.menu)JadePlace.finish();
         super.removed();
     }
     private int extras(float x,float y){
