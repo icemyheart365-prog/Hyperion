@@ -48,10 +48,31 @@ final class ModScreens {
     private static final String MOD_MENU="com.terraformersmc.modmenu.ModMenu";
     /** Whether Mod Menu has a config screen for a mod id. It leaves out those hidden in its own settings. */
     static Predicate<String> configurable() throws ReflectiveOperationException {
-        var check=type(MOD_MENU).getMethod("hasConfigScreen",String.class);
+        java.lang.reflect.Method check;
+        try{check=type(MOD_MENU).getMethod("hasConfigScreen",String.class);}
+        catch(NoSuchMethodException e){return factories();}
         return id->{
             try{return (boolean)check.invoke(null,id);}
             catch(ReflectiveOperationException e){throw new IllegalStateException("Mod Menu config of "+id,e);}
+        };
+    }
+    /** Mod Menu 7 to 10 has no hasConfigScreen, so read its own factories. Those it hides in its settings are kept. */
+    private static Predicate<String> factories() throws ReflectiveOperationException {
+        var type=type(MOD_MENU);
+        var ready=type.getDeclaredField("configScreenFactories");
+        ready.setAccessible(true);
+        java.lang.reflect.Field waiting=null;
+        // Mod Menu 7 and 8 keep factories from other mods aside until the first screen is opened.
+        try{waiting=type.getDeclaredField("delayedScreenFactoryProviders");waiting.setAccessible(true);}
+        catch(NoSuchFieldException ignored){}
+        var delayed=waiting;
+        return id->{
+            try{
+                if(((Map<?,?>)ready.get(null)).containsKey(id))return true;
+                if(delayed!=null)for(Object group:(java.util.List<?>)delayed.get(null))
+                    if(((Map<?,?>)group).containsKey(id))return true;
+                return false;
+            }catch(ReflectiveOperationException e){throw new IllegalStateException("Mod Menu config of "+id,e);}
         };
     }
     static Catalog.Action config(String id) throws ReflectiveOperationException {
