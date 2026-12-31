@@ -185,6 +185,7 @@ public final class ShotPrivacy {
     /** Called for every element of every frame, which also proves that the filter is in place. */
     public static boolean blocked(Identifier root,Identifier layer){
         gate=true;
+        if(LayoutScreen.previewingMenu())return true;
         if(!hidesHud()||masking&&OWN.equals(layer))return false;
         return !(root.equals(layer)&&KEPT.contains(root));
     }
@@ -193,6 +194,7 @@ public final class ShotPrivacy {
     //$$ /** Called for every element of every frame, which also proves that the filter is in place. */
     //$$ public static boolean blocked(ResourceLocation root,ResourceLocation layer){
         //$$ gate=true;
+        //$$ if(LayoutScreen.previewingMenu())return true;
         //$$ if(!hidesHud()||masking&&OWN.equals(layer))return false;
         //$$ return !(root.equals(layer)&&KEPT.contains(root));
     //$$ }
