@@ -8,6 +8,10 @@ import net.minecraft.client.gui.GuiGraphics;
 //$$ import net.minecraft.client.Minecraft;
 //$$ import net.minecraft.client.renderer.GameRenderer;
 //#endif
+//#if MC>=1_21_05
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+//#endif
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
@@ -55,23 +59,36 @@ final class GuiDraw {
         //$$ },RenderSystem::disableBlend){};
     //$$ }
     //#endif
+    //#if MC>=1_21_05
+    private static final java.util.Set<ResourceLocation> ready=new java.util.HashSet<>();
+    /** Keeps our own images smooth: the stock GUI render type asks for nearest sampling before every draw. */
+    private static final class Smooth extends SimpleTexture {
+        Smooth(ResourceLocation id){super(id);}
+        @Override public void setFilter(boolean blur,boolean mipmap){super.setFilter(true,false);}
+    }
+    private static RenderType layer(ResourceLocation id){
+        if(id.getNamespace().equals("hyperion")&&id.getPath().startsWith("textures/")&&ready.add(id))
+            Minecraft.getInstance().getTextureManager().registerAndLoad(id,new Smooth(id));
+        return RenderType.guiTextured(id);
+    }
+    //#endif
     static void blit(GuiGraphics g,ResourceLocation id,int x,int y,float u,float v,int w,int h,int tw,int th,int tint){
         //#if MC>=1_21_05
-        g.blit(RenderType::guiTextured,id,x,y,u,v,w,h,tw,th,tint);
+        g.blit(GuiDraw::layer,id,x,y,u,v,w,h,tw,th,tint);
         //#else
         //$$ blit(g,id,x,y,u,v,w,h,w,h,tw,th,tint);
         //#endif
     }
     static void blit(GuiGraphics g,ResourceLocation id,int x,int y,float u,float v,int w,int h,int sw,int sh,int tw,int th){
         //#if MC>=1_21_05
-        g.blit(RenderType::guiTextured,id,x,y,u,v,w,h,sw,sh,tw,th);
+        g.blit(GuiDraw::layer,id,x,y,u,v,w,h,sw,sh,tw,th);
         //#else
         //$$ blit(g,id,x,y,u,v,w,h,sw,sh,tw,th,-1);
         //#endif
     }
     static void blit(GuiGraphics g,ResourceLocation id,int x,int y,float u,float v,int w,int h,int sw,int sh,int tw,int th,int tint){
         //#if MC>=1_21_05
-        g.blit(RenderType::guiTextured,id,x,y,u,v,w,h,sw,sh,tw,th,tint);
+        g.blit(GuiDraw::layer,id,x,y,u,v,w,h,sw,sh,tw,th,tint);
         //#elseif MC>=1_21_02
         //$$ var buffer=((dev.hyperion.client.mixin.Buffers)(Object)g).hyperion$buffers().getBuffer(layers.computeIfAbsent(id,GuiDraw::layer));
         //$$ var pose=g.pose().last().pose();

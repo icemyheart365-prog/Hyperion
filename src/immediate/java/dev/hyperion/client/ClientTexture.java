@@ -9,8 +9,11 @@ import net.minecraft.resources.ResourceLocation;
 
 class ClientTexture extends DynamicTexture {
     //#if MC>=1_21_05
+    private boolean smooth;
     ClientTexture(String name,int width,int height,boolean clear){super(name,width,height,clear);}
-    void linear(){setFilter(true,false);}
+    void linear(){smooth=true;setFilter(true,false);}
+    /** The stock GUI render type asks for nearest sampling before every draw. */
+    @Override public void setFilter(boolean blur,boolean mipmap){super.setFilter(blur||smooth,mipmap);}
     //#else
     //$$ private boolean smooth;
     //$$ ClientTexture(String name,int width,int height,boolean clear){super(width,height,clear);}
