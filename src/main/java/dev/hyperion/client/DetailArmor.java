@@ -98,12 +98,14 @@ final class DetailArmor {
     }
     /**
      * Two reasons to step aside without a word: the mod is older than the placements, or EclipseUI, which
-     * holds them, is not installed. Anything else means the mod moved and we want to read about it.
+     * holds them, is not installed. A class of EclipseUI missing while EclipseUI is loaded is neither: its
+     * own interface moved, so that one is reported with the name it looked for, as is anything else.
      */
     private static boolean expected(Throwable e){
         if(!placeable())return true;
         if(!(e instanceof ClassNotFoundException||e instanceof NoClassDefFoundError))return false;
-        return String.valueOf(e.getMessage()).replace('/','.').startsWith("dev.eclipseui.");
+        return String.valueOf(e.getMessage()).replace('/','.').startsWith("dev.eclipseui.")
+            &&!FabricLoader.getInstance().isModLoaded("eclipseui");
     }
     /** Detail Armor Bar 5.5 brought the placements this reads. */
     private static boolean placeable(){
