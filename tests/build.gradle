@@ -5,7 +5,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets.main.java {
     srcDirs = [rootProject.file('src/main/java')]
-    include 'dev/hyperion/client/MixinScan.java'
+    include 'dev/hyperion/client/MixinScan.java','dev/hyperion/client/Unlocked.java'
 }
 sourceSets.main.resources.srcDirs = []
 

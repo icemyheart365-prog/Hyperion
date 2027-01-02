@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
 import org.spongepowered.asm.mixin.transformer.ext.*;
+import org.spongepowered.asm.service.IClassTracker;
 import org.spongepowered.asm.service.MixinService;
 import org.slf4j.*;
 
@@ -404,24 +405,48 @@ public final class Diagnostics {
      * A target that another mod loaded before the mixins were prepared never reaches export, so the entry
      * would sit on "waiting" for good. Once the game is up, ask the class tracker which of them are in.
      */
-    static synchronized void settle(){
-        if(!started)return;
+    static void settle(){
+        IClassTracker tracker;
         try{
-            var tracker=MixinService.getService().getClassTracker();
-            if(tracker==null)return;
-            boolean changed=false;
-            for(var entry:entries.values()){
-                if(entry.state!=State.WAITING)continue;
-                for(var target:entry.targets){
-                    if(entry.done.contains(target)||pairs.contains(entry.name+" "+target)
-                        ||!tracker.isClassLoaded(target))continue;
-                    entry.state=State.IDLE;
-                    entry.idle.add(target);
-                    changed=true;
-                }
-            }
-            if(changed)summary();
+            tracker=MixinService.getService().getClassTracker();
+        }catch(RuntimeException|LinkageError e){warn("Could not settle the diagnosis",e);return;}
+        if(tracker!=null)settle(tracker);
+    }
+    /** Takes the tracker so a test can hold its answer while another thread reports an injection. */
+    static void settle(IClassTracker tracker){
+        try{
+            Unlocked.review(Diagnostics.class,Diagnostics::waiting,
+                pair->tracker.isClassLoaded(pair[1]),Diagnostics::idle);
         }catch(RuntimeException|LinkageError e){warn("Could not settle the diagnosis",e);}
+    }
+    /** Marks the targets that were loaded without this mixin, once each pair is judged again. */
+    private static void idle(List<String[]> loaded){
+        boolean changed=false;
+        for(var pair:loaded){
+            var entry=entries.get(pair[0]);
+            // The answer is as old as the question: the target may have taken part meanwhile.
+            if(entry==null||entry.state!=State.WAITING||entry.done.contains(pair[1])
+                ||pairs.contains(entry.name+" "+pair[1]))continue;
+            entry.state=State.IDLE;
+            entry.idle.add(pair[1]);
+            // Say it once per mixin and target, with the reason and a report of its own.
+            problem(entry,State.IDLE,pair[1],"目标类："+pair[1]
+                +"\n判定依据：游戏启动完成时该类已加载，却没有这个 Mixin 的注入记录\n",null);
+            changed=true;
+        }
+        if(changed)summary();
+    }
+    /** Mixin and target pairs still waiting, as a snapshot taken under the lock. */
+    private static List<String[]> waiting(){
+        var out=new ArrayList<String[]>();
+        if(!started)return out;
+        for(var entry:entries.values()){
+            if(entry.state!=State.WAITING)continue;
+            for(var target:entry.targets)
+                if(!entry.done.contains(target)&&!pairs.contains(entry.name+" "+target))
+                    out.add(new String[]{entry.name,target});
+        }
+        return out;
     }
     private static void summary(){
         if(folder==null)return;
