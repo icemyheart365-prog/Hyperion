@@ -85,6 +85,7 @@ public final class HyperionClient implements ClientModInitializer {
             zoom=registerKey("zoom",InputConstants.UNKNOWN.getValue());
         ClientLifecycleEvents.CLIENT_STARTED.register(mc->{
             try{preferences.migrateOptions();}catch(java.io.IOException|RuntimeException e){report(e);}
+            Diagnostics.settle();
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc->MenuBackdrop.invalidate());
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
@@ -192,8 +193,14 @@ public final class HyperionClient implements ClientModInitializer {
             //$$ InputConstants.Type.KEYSYM,key,KeyMapping.CATEGORY_MISC));
         //#endif
     }
+    /** Our own failures: configuration, saving, building a screen. */
     static void report(Throwable error){
-        System.getLogger("Hyperion").log(System.Logger.Level.WARNING,"Hyperion client integration",error);
+        System.getLogger("Hyperion").log(System.Logger.Level.WARNING,"Hyperion client",error);
+    }
+    /** Only the reflective calls into another mod, so the diagnosis can name it. */
+    static void reportIntegration(String mod,Throwable error){
+        System.getLogger("Hyperion").log(System.Logger.Level.WARNING,"Hyperion integration with "+mod,error);
+        Diagnostics.link(mod,error);
     }
     static void show(Minecraft mc,Screen parent){
         //#if MC>=26_02_00

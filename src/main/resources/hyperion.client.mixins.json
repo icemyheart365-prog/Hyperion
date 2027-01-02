@@ -1,6 +1,7 @@
 {
   "required": true,
   "package": "dev.hyperion.client.mixin",
+  "plugin": "dev.hyperion.client.CompatMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "AssistCameraMixin",

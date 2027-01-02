@@ -224,7 +224,7 @@ public final class ShotPrivacy {
         try{
             return MethodHandles.publicLookup().findStatic(Class.forName("me.ramidzkh.fabrishot.Fabrishot"),
                 "isInCapture",MethodType.methodType(boolean.class));
-        }catch(ReflectiveOperationException | LinkageError e){HyperionClient.report(e);return null;}
+        }catch(ReflectiveOperationException | LinkageError e){HyperionClient.reportIntegration("fabrishot",e);return null;}
     }
     private static boolean fabrishotActive(){
         if(FABRISHOT==null)return false;

@@ -81,7 +81,7 @@ final class XaeroMap {
             if(api==null)api=Api.load();
             return action.run(api);
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){
-            unavailable=true;HyperionClient.report(e);
+            unavailable=true;HyperionClient.reportIntegration("xaerominimap",e);
             return fallback;
         }
     }

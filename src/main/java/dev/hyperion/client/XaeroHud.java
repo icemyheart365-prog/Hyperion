@@ -33,7 +33,7 @@ public final class XaeroHud {
         try{
             if(displayId==null)displayId=display.getClass().getMethod("getId");
             return "coords".equals(displayId.invoke(display));
-        }catch(ReflectiveOperationException|RuntimeException e){lookupFailed=true;HyperionClient.report(e);return false;}
+        }catch(ReflectiveOperationException|RuntimeException e){lookupFailed=true;HyperionClient.reportIntegration("xaerominimap",e);return false;}
     }
     private XaeroHud(){}
 

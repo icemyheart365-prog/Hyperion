@@ -21,7 +21,8 @@ final class VoxPanel extends ClientScreen {
     static final int W=332,H=630,TOP=58,BOTTOM=565;
     // The content origin stays fixed. The menu occupies the negative X range.
     static final int RAIL=68,NAV_END=H-10,ROW=55,NAV_VIEW=NAV_END-TOP;
-    private static boolean left=true;
+    private static final String SIDE_KEY="vox.sidebar.side";
+    private boolean left;
     private VoxTools tools;
     private VoxPresets presets;
     private boolean toolCheck;
@@ -72,6 +73,7 @@ final class VoxPanel extends ClientScreen {
         super(Component.literal("VoxLumen"));
         this.parent=parent;
         this.api=api;
+        this.left=readSide();
         navLimit=Math.max(0,api.menus.size()*ROW+6-NAV_VIEW);
         initial=api.read();
         draft=new LinkedHashMap<>(initial);
@@ -188,6 +190,8 @@ final class VoxPanel extends ClientScreen {
             case "volumes"->c.icon("rays",x,y,21,color);
             case "materials"->c.icon("cube",x,y,21,color);
             case "sky"->c.icon("orbit",x,y,21,color);
+            case "fogBanks"->c.icon("fog",x,y,21,color);
+            case "upperClouds"->c.icon("airWaves",x,y,21,color);
             case "exposure"->c.icon("exposure",x,y,21,color);
             case "color"->c.icon("palette",x,y,21,color);
             case "nature"->c.icon("biome",x,y,21,color);
@@ -276,7 +280,10 @@ final class VoxPanel extends ClientScreen {
         ox=left?(gap+(hasRail()?RAIL:0))*k:width-(W+gap)*k;
         oy=(height-H*k)*.5f;
     }
-    static boolean onLeft(){return left;}
+    private static boolean readSide(){
+        return !"right".equalsIgnoreCase(HyperionClient.preferences.extra(SIDE_KEY,"left").strip());
+    }
+    static boolean onLeft(){return readSide();}
     private void connectTools(){
         var bridge=VoxTools.connect(this);
         if(bridge==null)return;
@@ -332,7 +339,14 @@ final class VoxPanel extends ClientScreen {
                 }
                 return;
             }
-            case SIDE->{left=!left;start=System.nanoTime();layout();return;}
+            case SIDE->{
+                boolean next=!left;
+                try{
+                    HyperionClient.preferences.saveExtras(Map.of(SIDE_KEY,next?"left":"right"));
+                    left=next;start=System.nanoTime();layout();
+                }catch(java.io.IOException|SecurityException ex){failure(ex);}
+                return;
+            }
             case LIBRARIES,IMPORT,EXPORT->{
                 try{
                     if(b.part==Part.LIBRARIES)tools.libraries(this);

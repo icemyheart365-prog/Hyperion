@@ -92,7 +92,7 @@ final class DetailArmor {
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){
             unavailable=true;
             if(api==null&&installed&&expected(e))outdated=true;
-            else HyperionClient.report(e);
+            else HyperionClient.reportIntegration("detailabreconst",e);
             return fallback;
         }
     }

@@ -45,6 +45,7 @@ public final class VoxLibraryDock {
     private VoxLibraryDock(Screen screen,VoxPanel panel) throws ReflectiveOperationException {
         this.screen=screen;
         this.panel=panel;
+        detachNativeWidgetRenderables();
         Class<?> type=screen.getClass();
         packs=(List<?>)field(type,"packs").get(screen);
         lastStates=new Object[packs.size()];
@@ -67,6 +68,11 @@ public final class VoxLibraryDock {
         progress=method(status,"progress");
         total=method(status,"totalBytes");
         describe=method(type,"describe",status);
+    }
+    @SuppressWarnings("unchecked")
+    private void detachNativeWidgetRenderables() throws ReflectiveOperationException {
+        List<Object> renderables=(List<Object>)field(Screen.class,"renderables").get(screen);
+        renderables.removeIf(screen.children()::contains);
     }
     private AbstractWidget widget(String id) throws ReflectiveOperationException {
         return (AbstractWidget)field(screen.getClass(),id).get(screen);

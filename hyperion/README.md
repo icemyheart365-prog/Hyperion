@@ -2,7 +2,7 @@
 
 > [!note]
 >
-> Last Modified in [`0950d8d`](https://github.com/Minecraft-Spectra-dev/Hyperion/commit/0950d8d989ca9a128ecebe889f58615cc2c16d2c)
+> Last Modified in [`5c3fd4f`](https://github.com/Minecraft-Spectra-dev/Hyperion/commit/5c3fd4f553392bb11cf41a1451da40ea0f1689b0)
 
 Hyperion 0.2.0-beta.6 为 1.20、1.21、26.1 系列以及 26.2 增加 Fabric 客户端支持，并为 HUD 和 Jade 增加框体编辑器与被动预览。26.4.x 玩家可在 VoxLumen 侧栏管理运行库、导入导出预设和调整颜色。升级可保留偏好、收藏和按键。
 
@@ -156,6 +156,25 @@ Windows 上优先使用本机 Segoe UI Emoji 绘制彩色表情，使用 Nirmala
 | JEI 31.24.0.132 | 物品栏与配方页面隐藏 Hyperion 信息组件，保留 JEI 原有搜索、书签和配方交互 |
 | MezzConfig 0.7.6 与 MezzConfig GUI 0.6.6 | 提供 JEI 原生设置页。缺少 GUI 组件时，JEI 入口改为打开已筛选的按键列表 |
 | Super Resolution 0.9.3-alpha.2+vulkan | 「模组设置 → 超分辨率」打开它的原生设置 |
+
+### 排查联动
+
+每次启动时，Hyperion 会在 `logs/latest.log` 中列出联动的模组和注入结果。
+
+| 日志 | 含义 |
+| --- | --- |
+| `found` | 已安装，版本在支持范围内 |
+| `not found` | 没有安装 |
+| `unsupported version` | 已安装，但版本不在支持范围内。Hyperion 仍会尝试联动 |
+| `injected` | 注入成功 |
+| `injection failed` | 注入失败，后面是原因 |
+| `integration unavailable` | 已安装，但这个版本没有联动所需的类，不是故障 |
+
+要查看详细原因，请退出游戏，在 `config/hyperion.properties` 中加一行 `debug=true`，再启动游戏。报告保存在 `logs/hyperion/<启动时间>/`，其中 `summary.txt` 是总览，每项失败另有一个文件，包含缺少的类、方法或注入点，以及堆栈。
+
+`summary.txt` 按状态分组。「部分目标没有命中」表示一项注入负责多个方法，其中一部分失效，报告会列出是哪些；「没有参与目标类的注入」表示目标类已经加载，但这一项没有作用在它上面；「功能受限」表示联动模组装上了，却缺少某个组件，例如 JEI 的设置页需要 MezzConfig GUI。
+
+很多类在用到时才加载，所以要先进入世界并使用相关功能，结果才完整。日志目录无法创建时，诊断只写入 `latest.log`。排查完后删除这一行即可。
 
 ### VoxLumen 侧栏
 
@@ -371,6 +390,7 @@ Hyperion 不保存这些值，也不直接改写其他模组的配置文件。�
 - [common.gradle](../common.gradle) 为 1.20 至 1.20.4 生成 Java 17 字节码，1.20.5 至 1.21.11 用 Java 21，26.x 用 Java 25。混淆版本使用 Mojang 官方映射和 `remapJar`，26.x 直接取 `jar`。1.21.11 单独使用原版发布包编译时的 Loader 0.19.3，以保留对应 Mixin 注解格式。
 - 编辑 [src/main/java](../src/main/java) 下的共享源码。小差异使用 Fallen-Breath 预处理器的 `//#if MC>=1_21_06`、`//#elseif`、`//#else`、`//#endif` 和 `//$$`。MC 使用三段整数编码，例如 1.20 为 `1_20_00`，26.4 为 `26_04_00`。每个目标直接生成到 `versions/<目标>/build/generated/sources/hyperion`，请勿修改生成文件。
 - 大块差异按相对路径覆盖。优先级从高到低为 `versions/<目标>/src/main/java`、`src/java17/java`、`src/immediate/java`（1.21.6 前）、`src/legacyInput/java`（1.21.9 前）、`src/legacy/java`（1.x）、`src/glfw/java`（26.3 前）、`src/pre26.4/java`（26.4 前）和公共源码。规则在 [build.gradle](../build.gradle)。版本专属资源直接放入 `versions/<目标>/src/main/resources`，通用资源放在 `src/main/resources`，1.21.2 以前的透明混合着色器放在 `src/softalpha/resources`，1.20.5 以前的菜单模糊配置放在 `src/java17/resources`。
+- 联动模组的支持范围写在 [fabric.mod.json](../src/main/resources/fabric.mod.json) 的 `hyperion:integrations`，只用于启动日志，不会阻止联动。
 - 新增或移除注入点时，同步检查 Mixin 配置及 [分版验包规则](../gradle/verify-jar.gradle)。[fabricWrapper](../fabricWrapper/build.gradle) 只读取正式产物，外壳使用独立 ID `hyperion-wrapper`，所选实现沿用 `hyperion`。所有游戏范围必须互斥。
 
 ### 验证与素材

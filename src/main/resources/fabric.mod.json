@@ -22,5 +22,24 @@
     "fabric-api-base": "*",
     "fabric-rendering-v1": "*"
   },
-  "icon": "assets/hyperion/icon.png"
+  "icon": "assets/hyperion/icon.png",
+  "custom": {
+    "hyperion:integrations": {
+      "modmenu": ">=11",
+      "jei": "*",
+      "jade": ">=19",
+      "xaerominimap": ">=25.3.5",
+      "xaeroworldmap": "*",
+      "malilib": "*",
+      "detailabreconst": ">=5.5.0-",
+      "voxlumen": "*",
+      "modernui": "*",
+      "mezz_config_gui": "*",
+      "iris": "*",
+      "mousetweaks": "*",
+      "wi_zoom": "*",
+      "super_resolution": "*",
+      "fabrishot": "*"
+    }
+  }
 }

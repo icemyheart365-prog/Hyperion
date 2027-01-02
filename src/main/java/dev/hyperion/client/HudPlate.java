@@ -61,7 +61,7 @@ public final class HudPlate {
                     .getField("expectedRect")).asType(MethodType.methodType(Object.class,Object.class));
             if(!((Object)expected.invokeExact(animation) instanceof Rect target))return;
             r=target;
-        }catch(Throwable ignored){unsupported=true;return;}
+        }catch(Throwable e){unsupported=true;Diagnostics.link("jade",e);return;}
         float k=HudLayout.scale(mc),gap=5*k;
         float x=r.hyperion$x(),y=r.hyperion$y(),w=r.hyperion$width(),h=r.hyperion$height(),top=y;
         // Only resolve overlaps with visible notices. Respect Jade's anchor and its own boss bar offset.
