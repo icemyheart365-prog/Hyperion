@@ -578,6 +578,11 @@ final class InfoHud {
         //$$ LegacyPose.of(g).pushMatrix();
         //#endif
         boolean drew=false;
+        //#if MC<1_21_02
+        // Up to 1.21.1 a fill outside a managed context flushes on its own, and the music progress bar
+        // draws one, so read the state the callback was handed before any of this draws a thing.
+        //$$ boolean depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        //#endif
         try{
             //#if MC>=1_21_06
             g.pose().scale(k);
@@ -611,11 +616,10 @@ final class InfoHud {
             //#if MC<1_21_02
             // Up to 1.21.1 the flush opens the depth test whatever it was, and the game hands the HUD
             // callbacks a closed one, so put it back: whatever draws after us sees the state it expects.
-            //$$ if(drew){
-                //$$ boolean depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-                //$$ g.flush();
-                //$$ if(depth)RenderSystem.enableDepthTest();else RenderSystem.disableDepthTest();
-            //$$ }
+            // The commit is the only part an empty HUD can skip; the state is restored either way,
+            // since a fill during the drawing may have opened it already.
+            //$$ if(drew)g.flush();
+            //$$ if(depth)RenderSystem.enableDepthTest();else RenderSystem.disableDepthTest();
             //#elseif MC<1_21_06
             // From 1.21.2 the flush only ends the batch, and 1.21.5 moved the depth test to the pipelines.
             //$$ if(drew)g.flush();
