@@ -70,15 +70,25 @@ final class ModScreens {
         var build=builder.getMethod("buildConfigScreen",Screen.class);
         return parent->show(build.invoke(create.invoke(null),parent));
     }
+    /** JEI's own settings live in MezzConfig GUI, so say which part of it is missing. */
     static Catalog.Action jei() throws ReflectiveOperationException {
-        if(!FabricLoader.getInstance().isModLoaded("mezz_config_gui"))return null;
+        if(!FabricLoader.getInstance().isModLoaded("mezz_config_gui")){
+            Diagnostics.degraded("jei","没有安装 mezz_config_gui，设置入口退回按键列表");
+            return null;
+        }
         // Reuse the initialized registry so JEI's key modifiers and GUI plugins remain active.
         var registry=type("net.mezzdev.config.gui.fabric.ConfigGuiFabricClient")
             .getDeclaredMethod("getScreenFactoryRegistry");
-        if(!registry.trySetAccessible())return null;
+        if(!registry.trySetAccessible()){
+            Diagnostics.degraded("mezz_config_gui","读不到 getScreenFactoryRegistry，设置入口退回按键列表");
+            return null;
+        }
         var factories=(Map<?,?>)registry.getReturnType().getMethod("getFactories").invoke(registry.invoke(null));
         var factory=factories.get("jei");
-        if(factory==null)return null;
+        if(factory==null){
+            Diagnostics.degraded("mezz_config_gui","注册表里没有 jei 的界面工厂，设置入口退回按键列表");
+            return null;
+        }
         var create=type("net.mezzdev.config.gui.api.IConfigScreenFactory").getMethod("create",Screen.class);
         return parent->show(create.invoke(factory,parent));
     }

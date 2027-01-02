@@ -14,7 +14,7 @@ allprojects {
 }
 
 subprojects {
-    if (name == 'fabricWrapper') return
+    if (name == 'fabricWrapper' || name == 'tests') return
     def parts = name.tokenize('.').collect { it.toInteger() }
     def code = parts[0] * 10000 + parts[1] * 100 + (parts.size() == 3 ? parts[2] : 0)
     ext.mcCode = code
@@ -76,6 +76,7 @@ tasks.register('validateTranslations') {
     }
 }
 check.dependsOn 'validateTranslations'
+check.dependsOn ':tests:test'
 
 if (findProject(':fabricWrapper')) {
     assemble.dependsOn ':fabricWrapper:jar'

@@ -35,3 +35,5 @@ gradle.ext.hyperionTargets.each { mc ->
 }
 // A restricted development build must never produce a partial release.
 if (!selected) include ':fabricWrapper'
+// Not a Minecraft target: the checks that need no game.
+include ':tests'

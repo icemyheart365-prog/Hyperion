@@ -37,9 +37,24 @@ final class Catalog {
         if(!FabricLoader.getInstance().isModLoaded(id))return false;
         try{
             var action=resolver.get();
-            if(action!=null){shortcut(group,key,name,hint,icon,color,action);return true;}
-        }catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.report(e);}
+            if(action!=null){shortcut(group,key,name,hint,icon,color,guard(id,action));return true;}
+        }catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.reportIntegration(id,e);}
         return false;
+    }
+    /** A third-party entry runs when it is clicked, so keep the mod it belongs to for that moment. */
+    private static Action guard(String id,Action action){
+        return parent->{
+            try{
+                action.open(parent);
+            }catch(ReflectiveOperationException|LinkageError|RuntimeException e){
+                HyperionClient.reportIntegration(id,e);
+                throw new Reported(e);
+            }
+        };
+    }
+    /** Already written against the mod it came from, so the panel only has to say it failed. */
+    static final class Reported extends RuntimeException {
+        Reported(Throwable cause){super(cause);}
     }
     static String aliases(String id){
         return switch(id){
@@ -110,15 +125,15 @@ final class Catalog {
                 mods.add(new Mod(id,name.isEmpty()?id:name,hint.isEmpty()?"@option.mod_config.hint":hint));
             }
             mods.sort(Comparator.comparing(Mod::name,String.CASE_INSENSITIVE_ORDER).thenComparing(Mod::id));
-            for(var mod:mods)shortcut(MODS,"config."+mod.id,mod.name,mod.hint,"puzzle",0x80dacc,ModScreens.config(mod.id));
-        }catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.report(e);}
+            for(var mod:mods)shortcut(MODS,"config."+mod.id,mod.name,mod.hint,"puzzle",0x80dacc,guard(mod.id,ModScreens.config(mod.id)));
+        }catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.reportIntegration("modmenu",e);}
     }
     Catalog(Minecraft mc){
         var loader=FabricLoader.getInstance();
         var opts=mc.options;
         Action list=null;
-        if(loader.isModLoaded("modmenu"))try{list=ModScreens.modList();}
-        catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.report(e);}
+        if(loader.isModLoaded("modmenu"))try{list=guard("modmenu",ModScreens.modList());}
+        catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.reportIntegration("modmenu",e);}
         modList=list;
         //#if MC>=26_02_00
         link(APPEARANCE,"font_edit","@option.font_edit","@option.font_edit.hint","font",0x89dbbf,s->mc.gui.setScreen(new DetailScreen(s,false)));
@@ -150,11 +165,13 @@ final class Catalog {
             try{
                 var ctor=Class.forName("yalter.mousetweaks.ConfigScreen",false,getClass().getClassLoader()).asSubclass(Screen.class).getConstructor(Screen.class);
                 //#if MC>=26_02_00
-                shortcut(MODS,"mousetweaks","@option.mousetweaks","@option.mousetweaks.hint","pointer",0x97c5ff,s->mc.gui.setScreen(ctor.newInstance(s)));
+                shortcut(MODS,"mousetweaks","@option.mousetweaks","@option.mousetweaks.hint","pointer",0x97c5ff,
+                    guard("mousetweaks",s->mc.gui.setScreen(ctor.newInstance(s))));
                 //#else
-                //$$ shortcut(MODS,"mousetweaks","@option.mousetweaks","@option.mousetweaks.hint","pointer",0x97c5ff,s->mc.setScreen(ctor.newInstance(s)));
+                //$$ shortcut(MODS,"mousetweaks","@option.mousetweaks","@option.mousetweaks.hint","pointer",0x97c5ff,
+                    //$$ guard("mousetweaks",s->mc.setScreen(ctor.newInstance(s))));
                 //#endif
-            }catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.report(e);}
+            }catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.reportIntegration("mousetweaks",e);}
         }
         optional("super_resolution","@option.super_resolution","@option.super_resolution.hint","gauge",0xb9a6ff,ModScreens::superResolution);
         KeyMapping zoom=HyperionClient.zoom;
@@ -175,17 +192,19 @@ final class Catalog {
                 String key=source.getProvider().getMetadata().getId()+"."+entries.size();
                 link(MODS,key,Objects.requireNonNull(page.title()),Objects.requireNonNull(page.description()),
                     //#if MC>=26_02_00
-                    "puzzle",0x80dacc,s->mc.gui.setScreen(Objects.requireNonNull(page.create(s))));
+                    "puzzle",0x80dacc,guard(source.getProvider().getMetadata().getId(),
+                        s->mc.gui.setScreen(Objects.requireNonNull(page.create(s)))));
                     //#else
-                    //$$ "puzzle",0x80dacc,s->mc.setScreen(Objects.requireNonNull(page.create(s))));
+                    //$$ "puzzle",0x80dacc,guard(source.getProvider().getMetadata().getId(),
+                        //$$ s->mc.setScreen(Objects.requireNonNull(page.create(s)))));
                     //#endif
-            }catch(LinkageError|RuntimeException e){HyperionClient.report(e);}
+            }catch(LinkageError|RuntimeException e){HyperionClient.reportIntegration(source.getProvider().getMetadata().getId(),e);}
         }
         for(var source:loader.getEntrypointContainers("hyperion:settings",HyperionSettings.class)){
             try{
                 String mod=source.getProvider().getMetadata().getId();
                 for(var value:source.getEntrypoint().settings())setting(MODS,"mod."+mod+"."+value.id(),value,"puzzle",0x80dacc);
-            }catch(LinkageError|RuntimeException e){HyperionClient.report(e);}
+            }catch(LinkageError|RuntimeException e){HyperionClient.reportIntegration(source.getProvider().getMetadata().getId(),e);}
         }
         if(loader.isModLoaded("modmenu"))configs();
         setting(GAME,"fov",GameOptions.slider("fov",opts.fov(),30,110,70,Catalog::fov),"eye",0x89dbbf);
