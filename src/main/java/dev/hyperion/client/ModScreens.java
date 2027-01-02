@@ -59,47 +59,47 @@ final class ModScreens {
     /**
      * Mod Menu 7 to 10 has no hasConfigScreen, so read its own factories. Three cases would otherwise
      * put an entry in the list that opens nothing: a mod hidden in Mod Menu's own settings, a mod that
-     * only inherited the API's default factory, and, on 9.2.0 and 10.0.0, a factory another mod
-     * provides, which Mod Menu folds into its main table no earlier than the first getConfigScreen.
+     * only inherited the API's default factory, and a factory another mod provides, which Mod Menu
+     * folds into its main table no earlier than the first getConfigScreen.
+     * <p>
+     * Which factory wins is settled before any of them is judged, in Mod Menu's own order: a mod's own
+     * factory goes into the main table while the game starts, the ones other mods provide are merged
+     * with putIfAbsent. So a mod that kept the API's default factory holds that id against the valid
+     * factory another mod offers for it, and its entry opens nothing.
+     * <p>
+     * The merge runs on a copy, leaving Mod Menu's own table as it was, and once per list: asking the
+     * providers per mod id would reflect over them again for every id the main table does not answer.
      */
     private static Predicate<String> factories() throws ReflectiveOperationException {
         var type=type(MOD_MENU);
         var ready=type.getDeclaredField("configScreenFactories");
         ready.setAccessible(true);
-        java.lang.reflect.Field waiting=null;
-        // Mod Menu 7 and 8 keep factories from other mods aside until the first screen is opened.
-        try{waiting=type.getDeclaredField("delayedScreenFactoryProviders");waiting.setAccessible(true);}
-        catch(NoSuchFieldException ignored){}
-        java.lang.reflect.Field apis=null;
-        java.lang.reflect.Method provided=null;
+        var effective=new java.util.HashMap<Object,Object>((Map<?,?>)ready.get(null));
+        // Mod Menu 7 to 9.0.0 keep factories from other mods aside until the first screen is opened.
+        try{
+            var waiting=type.getDeclaredField("delayedScreenFactoryProviders");
+            waiting.setAccessible(true);
+            for(Object group:(java.util.List<?>)waiting.get(null))merge(effective,(Map<?,?>)group);
+        }catch(NoSuchFieldException ignored){}
         // 9.2.0 and 10.0.0 hold the same factories behind the API implementations instead.
         try{
-            apis=type.getDeclaredField("apiImplementations");
+            var apis=type.getDeclaredField("apiImplementations");
             apis.setAccessible(true);
-            provided=type("com.terraformersmc.modmenu.api.ModMenuApi").getMethod("getProvidedConfigScreenFactories");
-        }catch(NoSuchFieldException|NoSuchMethodException ignored){apis=null;}
+            var supply=type("com.terraformersmc.modmenu.api.ModMenuApi").getMethod("getProvidedConfigScreenFactories");
+            for(Object api:(java.util.List<?>)apis.get(null))merge(effective,(Map<?,?>)supply.invoke(api));
+        }catch(NoSuchFieldException|NoSuchMethodException ignored){}
         var hidden=hiddenConfigs();
-        var delayed=waiting;
-        var implementations=apis;
-        var supply=provided;
         return id->{
-            try{
-                if(hidden.contains(id))return false;
-                var own=((Map<?,?>)ready.get(null)).get(id);
-                if(own!=null&&!placeholder(own))return true;
-                if(delayed!=null)for(Object group:(java.util.List<?>)delayed.get(null)){
-                    var factory=((Map<?,?>)group).get(id);
-                    if(factory!=null&&!placeholder(factory))return true;
-                }
-                if(implementations!=null)for(Object api:(java.util.List<?>)implementations.get(null)){
-                    var group=(Map<?,?>)supply.invoke(api);
-                    if(group==null)continue;
-                    var factory=group.get(id);
-                    if(factory!=null&&!placeholder(factory))return true;
-                }
-                return false;
-            }catch(ReflectiveOperationException e){throw new IllegalStateException("Mod Menu config of "+id,e);}
+            if(hidden.contains(id))return false;
+            var factory=effective.get(id);
+            return factory!=null&&!placeholder(factory);
         };
+    }
+    /** Takes what the main table has no factory for yet, the way Mod Menu's own merge does. */
+    private static void merge(java.util.Map<Object,Object> effective,Map<?,?> group){
+        if(group==null)return;
+        for(var entry:group.entrySet())
+            if(entry.getValue()!=null)effective.putIfAbsent(entry.getKey(),entry.getValue());
     }
     /** Mod ids the player hid in Mod Menu's own settings; their entries open nothing. */
     private static java.util.Set<?> hiddenConfigs(){
