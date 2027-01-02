@@ -340,7 +340,10 @@ public final class Diagnostics {
                 detail.append("  L").append(access.owner).append(';').append(access.name).append(':').append(access.desc).append('\n');
             }
         }
-        problem(entry,matching.isEmpty()?State.METHOD:State.POINT,hook.name(),detail.toString(),null);
+        // One mixin can hold several targets, so the target goes in the key: the same handler failing
+        // the same way in the second class is a report of its own, not a repeat of the first.
+        problem(entry,matching.isEmpty()?State.METHOD:State.POINT,hook.name(),
+            node.name.replace('/','.')+" "+hook.name(),detail.toString(),null);
     }
 
     private static synchronized void error(IMixinInfo info,String target,Throwable error){
@@ -351,9 +354,13 @@ public final class Diagnostics {
         summary();
     }
     private static void problem(Entry entry,State state,String subject,String detail,Throwable error){
+        problem(entry,state,subject,subject,detail,error);
+    }
+    /** The key is what is said only once; the subject is what the log and the report name. */
+    private static void problem(Entry entry,State state,String subject,String key,String detail,Throwable error){
         if(state.ordinal()<entry.state.ordinal())entry.state=state;
         // The same cause can arrive from a pre-check and from the error handler.
-        if(!entry.said.add(state+"："+subject))return;
+        if(!entry.said.add(state+"："+key))return;
         // Nothing was thrown for a skipped injection, so record who made the game load the class.
         if(error==null)error=new IllegalStateException(state.text+"："+subject);
         var file=write(entry.shortName(),state.text+"："+subject,"Mixin："+entry.name+"\n"+mod(entry.mod)+detail,error);
