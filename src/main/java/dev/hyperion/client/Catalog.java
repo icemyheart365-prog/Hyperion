@@ -125,14 +125,14 @@ final class Catalog {
                 mods.add(new Mod(id,name.isEmpty()?id:name,hint.isEmpty()?"@option.mod_config.hint":hint));
             }
             mods.sort(Comparator.comparing(Mod::name,String.CASE_INSENSITIVE_ORDER).thenComparing(Mod::id));
-            for(var mod:mods)shortcut(MODS,"config."+mod.id,mod.name,mod.hint,"puzzle",0x80dacc,ModScreens.config(mod.id));
+            for(var mod:mods)shortcut(MODS,"config."+mod.id,mod.name,mod.hint,"puzzle",0x80dacc,guard(mod.id,ModScreens.config(mod.id)));
         }catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.reportIntegration("modmenu",e);}
     }
     Catalog(Minecraft mc){
         var loader=FabricLoader.getInstance();
         var opts=mc.options;
         Action list=null;
-        if(loader.isModLoaded("modmenu"))try{list=ModScreens.modList();}
+        if(loader.isModLoaded("modmenu"))try{list=guard("modmenu",ModScreens.modList());}
         catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.reportIntegration("modmenu",e);}
         modList=list;
         //#if MC>=26_02_00
@@ -165,9 +165,11 @@ final class Catalog {
             try{
                 var ctor=Class.forName("yalter.mousetweaks.ConfigScreen",false,getClass().getClassLoader()).asSubclass(Screen.class).getConstructor(Screen.class);
                 //#if MC>=26_02_00
-                shortcut(MODS,"mousetweaks","@option.mousetweaks","@option.mousetweaks.hint","pointer",0x97c5ff,s->mc.gui.setScreen(ctor.newInstance(s)));
+                shortcut(MODS,"mousetweaks","@option.mousetweaks","@option.mousetweaks.hint","pointer",0x97c5ff,
+                    guard("mousetweaks",s->mc.gui.setScreen(ctor.newInstance(s))));
                 //#else
-                //$$ shortcut(MODS,"mousetweaks","@option.mousetweaks","@option.mousetweaks.hint","pointer",0x97c5ff,s->mc.setScreen(ctor.newInstance(s)));
+                //$$ shortcut(MODS,"mousetweaks","@option.mousetweaks","@option.mousetweaks.hint","pointer",0x97c5ff,
+                    //$$ guard("mousetweaks",s->mc.setScreen(ctor.newInstance(s))));
                 //#endif
             }catch(ReflectiveOperationException|LinkageError|RuntimeException e){HyperionClient.reportIntegration("mousetweaks",e);}
         }
@@ -190,9 +192,11 @@ final class Catalog {
                 String key=source.getProvider().getMetadata().getId()+"."+entries.size();
                 link(MODS,key,Objects.requireNonNull(page.title()),Objects.requireNonNull(page.description()),
                     //#if MC>=26_02_00
-                    "puzzle",0x80dacc,s->mc.gui.setScreen(Objects.requireNonNull(page.create(s))));
+                    "puzzle",0x80dacc,guard(source.getProvider().getMetadata().getId(),
+                        s->mc.gui.setScreen(Objects.requireNonNull(page.create(s)))));
                     //#else
-                    //$$ "puzzle",0x80dacc,s->mc.setScreen(Objects.requireNonNull(page.create(s))));
+                    //$$ "puzzle",0x80dacc,guard(source.getProvider().getMetadata().getId(),
+                        //$$ s->mc.setScreen(Objects.requireNonNull(page.create(s)))));
                     //#endif
             }catch(LinkageError|RuntimeException e){HyperionClient.reportIntegration(source.getProvider().getMetadata().getId(),e);}
         }
