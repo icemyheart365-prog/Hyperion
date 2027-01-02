@@ -171,4 +171,30 @@ class MixinScanTest {
         assertTrue(report.nothing());
         assertEquals(List.of("update"),report.missing());
     }
+
+    /**
+     * Across classes, with every selector coming up empty on this one: the names cannot all belong to
+     * the other target, so the hook found nothing here and must not pass for a complete one.
+     */
+    @Test void acrossClassesAClassWithNoTargetAtAllIsNotComplete(){
+        var node=target();
+        var hook=hook("hyperion$bounds","method_71526","method_71527");
+        handler(node,"hyperion$bounds",MIXIN);
+        method(node,"renderSomethingElse","()V");   // 目标方法都改了名，一个也不在
+        var report=MixinScan.inspect(node,MIXIN,hook,2);
+        assertTrue(report.nothing(),"not one method of this hook is here");
+        assertFalse(report.complete(),"zero hits is never a success");
+        assertEquals(List.of("method_71526","method_71527"),report.missing());
+    }
+
+    /** The alias case still holds: one name lands here, the other is the refmap's for the other class. */
+    @Test void acrossClassesOneHitKeepsTheOtherNameAnAlias(){
+        var node=target();
+        var hook=hook("hyperion$bounds","getBounds","method_71527");
+        handler(node,"hyperion$bounds",MIXIN);
+        calls(method(node,"getBounds","()V"),"hyperion$bounds","()V");
+        var report=MixinScan.inspect(node,MIXIN,hook,2);
+        assertTrue(report.complete());
+        assertEquals(List.of(),report.missing());
+    }
 }

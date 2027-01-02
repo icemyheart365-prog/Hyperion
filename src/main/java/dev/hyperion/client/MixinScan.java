@@ -94,7 +94,10 @@ final class MixinScan {
             if(targetClasses>1&&one.named().isEmpty())elsewhere.add(one.selector());
             else missing.add(one.selector());
         }
-        if(present.isEmpty())elsewhere.clear();
+        // Nothing of this hook is here, so no selector can be read as another target's remapped name:
+        // they are names this class was meant to carry. Dropping them would leave nothing missing,
+        // and a hook that found not one method would pass for a complete one.
+        if(present.isEmpty()){missing.addAll(elsewhere);elsewhere.clear();}
         var missed=present.isEmpty()?List.<String>of():uncalled(node,mixin,hook,present);
         return new Report(match,missing,present,missed,elsewhere);
     }
