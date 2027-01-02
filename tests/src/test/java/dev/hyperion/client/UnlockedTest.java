@@ -25,12 +25,16 @@ class UnlockedTest {
      * and this thread waiting for the class lock would each hold what the other needs.
      */
     @Test @Timeout(value=10,threadMode=ThreadMode.SEPARATE_THREAD) void theReviewAsksWithOurLockReleased() throws InterruptedException {
+        // Without this the review could take the class lock first, and the order would be the other
+        // way round however the production code behaves: the loading thread has to hold it by then.
+        var ready=new CountDownLatch(1);
         var asking=new CountDownLatch(1);
         var reported=new CountDownLatch(1);
         var answers=new ArrayList<String>();
         // The loading thread: holds the class lock, then reports an injection into our lock.
         var loading=new Thread(()->{
             synchronized(CLASS_LOCK){
+                ready.countDown();
                 try{
                     if(!asking.await(8,TimeUnit.SECONDS))return;
                 }catch(InterruptedException e){Thread.currentThread().interrupt();return;}
@@ -40,6 +44,7 @@ class UnlockedTest {
         },"loading");
         loading.setDaemon(true);
         loading.start();
+        assertTrue(ready.await(8,TimeUnit.SECONDS),"the loading thread must hold the class lock first");
         Unlocked.review(OURS,()->List.of("net.minecraft.client.gui.Gui"),target->{
             asking.countDown();
             // Whoever answers takes the class lock, as the real tracker does.
