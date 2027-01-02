@@ -138,7 +138,7 @@ public final class PanelScreen extends PanelPage {
             try{catalog.entries.get(t).action().open(null);}
             catch(ReflectiveOperationException|LinkageError|RuntimeException e){
                 HyperionClient.hud.notifyUser(UiLang.tr("panel.failed"));
-                HyperionClient.report(e);
+                reportOnce(e);
             }
         }else if(read(t) instanceof Boolean){
             change(t,0);
@@ -320,7 +320,7 @@ public final class PanelScreen extends PanelPage {
             else NativeOptions.open(this);
         }catch(ReflectiveOperationException|LinkageError|RuntimeException e){
             feedback(UiLang.tr("panel.failed"),true);
-            HyperionClient.report(e);
+            reportOnce(e);
         }
     }
     void footerButton(Canvas c,String icon,String label){
@@ -962,8 +962,15 @@ public final class PanelScreen extends PanelPage {
         try{catalog.entries.get(item).action().open(this);}
         catch(ReflectiveOperationException|LinkageError|RuntimeException e){
             feedback(UiLang.tr("panel.failed"),true);
-            if(!(e instanceof Catalog.Reported))HyperionClient.report(e);
+            reportOnce(e);
         }
+    }
+    /**
+     * A third-party entry writes its own integration report before it throws, so reporting the
+     * wrapper again would say the same cause twice. The panel, the wheel and the footer share this.
+     */
+    static void reportOnce(Throwable e){
+        if(!(e instanceof Catalog.Reported))HyperionClient.report(e);
     }
     private void bind(Item item,InputConstants.Key key){bind(item,key,0);}
     private void bind(Item item,InputConstants.Key key,int modifiers){
