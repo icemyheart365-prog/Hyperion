@@ -7,6 +7,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 //#endif
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+//#if MC<1_21_02
+//$$ import net.minecraft.client.gui.GuiGraphics;
+//#endif
 //#if MC>=1_21_11
 import net.minecraft.resources.Identifier;
 //#elseif MC>=1_21_06
@@ -101,10 +104,23 @@ public final class ShotPrivacy {
         }
     }
     /** Toasts stay readable, as one of them explains why F3 is blocked. */
+    //#if MC>=1_21_02
     public static void toasts(Runnable draw){
+    //#else
+    //$$ public static void toasts(GuiGraphics graphics,Runnable draw){
+    //#endif
         // The home preview stands in for the title screen, so nothing of the world may draw over it.
         // Only the drawing is skipped: a toast raised here still runs out its own time.
-        if(LayoutScreen.previewingMenu())return;
+        if(LayoutScreen.previewingMenu()){
+            //#if MC<1_21_02
+            // Up to 1.21.1 one method does all of it: it takes the toasts off the queue, starts their
+            // time and plays their sound. So it has to run, and an empty scissor is what keeps it off
+            // the screen; leaving it out would hold a toast raised here until the preview ends.
+            //$$ graphics.enableScissor(0,0,0,0);
+            //$$ try{draw.run();}finally{graphics.disableScissor();}
+            //#endif
+            return;
+        }
         //#if MC<1_21_06
         //$$ if(shooting)return;
         //#endif

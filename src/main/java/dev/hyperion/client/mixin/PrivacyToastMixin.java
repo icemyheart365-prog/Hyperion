@@ -28,6 +28,10 @@ abstract class PrivacyToastMixin {
     //$$ @WrapMethod(method="render")
     //$$ private void hyperion$show(GuiGraphics graphics,Operation<Void> original){
     //#endif
+        //#if MC>=1_21_02
         ShotPrivacy.toasts(()->original.call(graphics));
+        //#else
+        //$$ ShotPrivacy.toasts(graphics,()->original.call(graphics));
+        //#endif
     }
 }
